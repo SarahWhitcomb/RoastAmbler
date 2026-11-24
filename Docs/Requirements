@@ -1,0 +1,88 @@
+# RoastAmbler MVP
+
+A web app for keeping a personal list of coffee shops: browse them, and mark each one visited or interested.
+
+Many people can use it. Each person has their own account, and only sees their own marks, notes, and added shops.
+
+## Accounts
+
+Someone new creates an account with an email and a password, then signs in. Returning users sign in with those same credentials. A signed-in user can sign out.
+
+- The email must be unique. A second account cannot use an email that is already registered.
+- The password is long enough to be a real password, and it is never stored in a form that can be read back.
+- Anyone can view the list of coffee shops without a loging, but needs to be logged in to save visited and interested coffee shops.
+- A session stays signed in across refresh. Signing out ends it.
+- A user who forgets their password can set a new one from their email.
+
+No social login and no shared or guest access in the MVP.
+
+## Who sees what
+
+The built-in shop list is the same for every account. Everything a person adds on top of it belongs to that account:
+
+- Status (interested, visited, or unmarked)
+- Visit date
+- Note
+- Shops they added
+
+One account cannot see or change another account's status, dates, notes, or added shops. Two people can mark the same built-in shop differently.
+
+## Shop list
+
+After sign-in, the app opens on that user's list of coffee shops.
+
+MVP source: a small built-in list, plus shops the signed-in user adds. An external directory (Google, Yelp, OpenStreetMap) stays out until the product is proven. The list screen should not care where a shop came from, so a later source can replace the built-in list.
+
+Each shop shows:
+
+- Name
+- Street address
+- City or neighborhood (enough to tell two shops apart)
+- The signed-in user's status
+
+The user can:
+
+- Search by name, address, or place
+- Filter to All, Interested, Visited, or Unmarked
+- Add a shop that is not on the list (name, address, and place required). It appears only on their account.
+- Edit or delete only shops they added. Built-in shops stay on the list; the user can still mark them.
+
+An empty filter shows a short empty state, for example no shops marked visited yet.
+
+## Status
+
+Every shop starts unmarked for a new account. The user can set one status:
+
+- Interested
+- Visited
+- Unmarked again
+
+Interested and visited do not apply at the same time. Marking a shop visited replaces interested. Changing status is immediate and can be undone.
+
+When a shop is marked visited, the user may record the date. The date is optional. No ratings, drinks, photos, or visit history in the MVP.
+
+The user may attach one short personal note to a shop. The note is optional and visible only to that account.
+
+## Persistence
+
+Status, visit date, note, and user-added shops are stored with the account. They are still there after refresh, restart, and sign-in from another browser. There is no export.
+
+## Out of scope
+
+- Sharing lists, friends, or public reviews
+- Social login and guest use
+- Maps, hours, menus, photos, or directions
+- Ratings and multiple visits to the same shop
+- A third-party shop directory
+
+## Done when
+
+- A new person can create an account and sign in. A duplicate email is rejected.
+- Signing out and signing back in returns that person's data. A second account does not see the first account's marks, notes, or added shops.
+- A forgotten password can be replaced, and the new password signs in.
+- The list loads with the built-in shops after sign-in.
+- Search and the four filters return the right shops, including an empty state.
+- The user can add a shop, then edit or delete it, and cannot delete a built-in shop. The added shop stays off other accounts.
+- Marking interested, visited, or unmarked updates the list immediately. A visit date can be saved with visited.
+- A note can be saved and edited.
+- After a refresh, or a sign-in on another browser, marks, dates, notes, and user-added shops are still there.

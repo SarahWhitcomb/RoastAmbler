@@ -1,0 +1,94 @@
+# RoastAmbler infrastructure
+
+Decisions for the MVP. The app is a multi-user web app: anyone can browse the built-in coffee shops, and a signed-in account is required to save a status, visit date, note, or personal shop.
+
+## Language and runtime
+
+TypeScript on Node.js 26 LTS (current LTS line as of November 2026). One language covers the UI, the server, and the database access layer. TypeScript `strict` is on.
+
+The app lives at the repository root. `Docs/` stays next to it. Dependencies are installed with npm.
+
+## Application
+
+Next.js 16 (App Router) with React. The shop list is rendered on the server. Changes to shops and marks go through server actions that read the current session and reject the request when the caller does not own the row.
+
+Styling is Tailwind CSS, added by the Next.js app scaffold. No component library in the MVP.
+
+Two views of the list:
+
+- Signed out: built-in shops only, with no status, date, or note.
+- Signed in: built-in shops plus shops that account added, with that account's status.
+
+## Data
+
+PostgreSQL 17, run locally in Docker. Access is through Drizzle ORM, and schema changes go through Drizzle migrations in the repo. The app does not create tables on startup.
+
+Local database URL lives in `.env.local`, which is not committed. A `.env.example` lists the variable names with no secrets.
+
+### Tables
+
+Better Auth owns the account tables (`user`, `session`, `account`, `verification`). Application tables:
+
+`shop`
+
+| Column | Notes |
+| --- | --- |
+| `id` | Primary key, uuid |
+| `name` | Required |
+| `address` | Street address, required |
+| `place` | City or neighborhood, required |
+| `owner_user_id` | Null for a built-in shop. Set to the account id for a shop that account added |
+| `created_at` | Set on insert |
+
+`shop_mark`
+
+| Column | Notes |
+| --- | --- |
+| `user_id`, `shop_id` | Primary key. One row per account per shop |
+| `status` | `interested` or `visited` |
+| `visited_on` | Date, only when status is `visited`. Cleared otherwise |
+| `note` | Optional text |
+| `updated_at` | Set on every write |
+
+Unmarked means the `shop_mark` row is deleted. A missing row is the default for a new account.
+
+Built-in shops are loaded by a seed script that can be run again without duplicating rows. A shop with `owner_user_id` set is visible only in queries for that account. Deletes and edits of a shop require `owner_user_id` to match the session. Built-in shops have a null owner and cannot be edited or deleted.
+
+Every mark query and write includes the session user id. A request cannot pass another account's id and have it honored.
+
+## Accounts
+
+Better Auth with the Drizzle adapter and its Next.js handler at `app/api/auth/[...all]`.
+
+- Sign-up and sign-in use email and password. Email is unique.
+- Passwords are hashed with scrypt, which Better Auth uses because Node provides it. The app never stores or logs the plaintext password.
+- Password length is 12 to 128 characters.
+- The session is a database row plus an HTTP-only cookie. Refresh keeps the cookie. Sign-out deletes the session.
+- Password reset is Better Auth's email flow. `sendResetPassword` sends a link. The reset page sets the new password from the token in that link. Resetting the password revokes existing sessions (`revokeSessionsOnPasswordReset`). Enable Drizzle transactions (`transaction: true`) so the token, the session revocation, and the new password commit together.
+- The reset request returns the same response whether or not the email is registered.
+
+There is no social login and no guest account. A name is collected at sign-up only because Better Auth requires one. It is not shown in the MVP.
+
+## Email
+
+Development mail goes to Mailpit over SMTP, also in Docker. Mailpit's web UI shows the reset message on this machine. Nothing is delivered to a real inbox locally.
+
+The send function is the only place that knows about SMTP. A production mail provider is not chosen yet.
+
+## Local development
+
+Docker Compose runs two services:
+
+- PostgreSQL 17 on localhost:5432
+- Mailpit SMTP on localhost:1025, web UI on localhost:8025
+
+The Next.js dev server runs on the host with `next dev`, so the debugger and logs stay in the terminal. Compose does not run the app.
+
+## Tests
+
+Vitest tests the mark rules and the ownership checks against a separate Postgres database named for tests. Browser tests wait until the account and list flows exist.
+
+## Deferred
+
+- Where the app is hosted
+- Which service sends password-reset email in production
