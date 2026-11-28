@@ -10,35 +10,51 @@ Someone new creates an account with an email and a password, then signs in. Retu
 
 - The email must be unique. A second account cannot use an email that is already registered.
 - The password is long enough to be a real password, and it is never stored in a form that can be read back.
-- Anyone can view the list of coffee shops without a loging, but needs to be logged in to save visited and interested coffee shops.
+- Anyone can view the built-in shop list without an account. The public list shows name, address, and place only. Saving a status, shop note, visit, or personal shop requires an account.
 - A session stays signed in across refresh. Signing out ends it.
 - A user who forgets their password can set a new one from their email.
 
-No social login and no shared or guest access in the MVP.
+No social login and no guest account in the MVP. Browsing the built-in list is public. An account is required to save anything.
 
 ## Who sees what
 
 The built-in shop list is the same for every account. Everything a person adds on top of it belongs to that account:
 
 - Status (interested, visited, or unmarked)
-- Visit date
-- Note
+- Shop note
+- Visits, each with a time and its own note
 - Shops they added
 
-One account cannot see or change another account's status, dates, notes, or added shops. Two people can mark the same built-in shop differently.
+One account cannot see or change another account's status, notes, visits, or added shops. Two people can mark the same built-in shop differently.
 
 ## Shop list
 
-After sign-in, the app opens on that user's list of coffee shops.
+The app opens on the shop list. Signed out, that list is the built-in shops. Signed in, it is the built-in shops plus shops that account added, with that account's status and latest visit time.
 
-MVP source: a small built-in list, plus shops the signed-in user adds. An external directory (Google, Yelp, OpenStreetMap) stays out until the product is proven. The list screen should not care where a shop came from, so a later source can replace the built-in list.
+MVP source: ten real Tacoma shops, plus shops the signed-in user adds. Each built-in shop has a name, street address, and neighborhood.
 
-Each shop shows:
+- Bluebeard Coffee Roasters, 2201 6th Ave, Sixth Avenue
+- Ebony and Ivory Coffee, 1145 Broadway, Downtown
+- Lift Bridge Coffee, 1102 A St #215, Downtown
+- Manifesto Coffee, 1003 S 11th St, Hilltop
+- Common Ground Coffee, 2313 Tacoma Ave S, Hilltop
+- Olympia Coffee, 2601 N Proctor St, Proctor
+- Curran Coffee, 2123 N 30th St, Old Town
+- Lander Coffee, 2716 N 21st St, North End
+- Cosmonaut Coffee, 817 Division Ave, North Slope
+- Beware Coffee, 3562 E McKinley Ave, Eastside
+
+An external directory (Google, Yelp, OpenStreetMap) stays out until the product is proven. The list screen should not care where a shop came from, so a later source can replace the built-in list.
+
+The list is a summary. Each shop shows:
 
 - Name
 - Street address
 - City or neighborhood (enough to tell two shops apart)
 - The signed-in user's status
+- The time of that user's latest visit, when they have any
+
+Opening a shop shows a shop page. That page is where the signed-in user reads and edits the shop note, and adds, edits, and deletes visits. Signed out, the shop page shows the name, address, and place only.
 
 The user can:
 
@@ -57,22 +73,37 @@ Every shop starts unmarked for a new account. The user can set one status:
 - Visited
 - Unmarked again
 
-Interested and visited do not apply at the same time. Marking a shop visited replaces interested. Changing status is immediate and can be undone.
+Interested and visited do not apply at the same time. Marking a shop visited replaces interested, including when the shop has no visits yet. The list shows a latest visit time only when that account has at least one visit. Changing status is immediate and can be undone.
 
-When a shop is marked visited, the user may record the date. The date is optional. No ratings, drinks, photos, or visit history in the MVP.
+The user may attach one short personal note to a shop. The note is optional, visible only to that account, and describes the shop rather than a single trip.
 
-The user may attach one short personal note to a shop. The note is optional and visible only to that account.
+## Visits
+
+A signed-in user can record many visits to the same shop. Each visit belongs to that account and that shop, and stores:
+
+- A time, required
+- A note, optional
+
+The visit note is separate from the shop note. Editing one does not change the other.
+
+Adding a visit marks the shop visited. Visits are listed with the newest time first. The user can edit the time and note of a visit, and can delete a visit.
+
+Marking the shop interested or unmarked removes that account's visits for the shop. Deleting a visit, including the last one, does not change the status. A shop can stay visited with no visits.
 
 ## Persistence
 
-Status, visit date, note, and user-added shops are stored with the account. They are still there after refresh, restart, and sign-in from another browser. There is no export.
+Status, the shop note, visits, and user-added shops are stored with the account. They are still there after refresh, restart, and sign-in from another browser. There is no export.
+
+## Tests
+
+Every piece of application logic has a unit test. That includes status changes, visits, the shop note, search and filtering, validation, and ownership. A change to that logic includes the test that covers it. Layout and the auth library's own code are outside this requirement.
 
 ## Out of scope
 
 - Sharing lists, friends, or public reviews
 - Social login and guest use
 - Maps, hours, menus, photos, or directions
-- Ratings and multiple visits to the same shop
+- Ratings, drinks, and photos
 - A third-party shop directory
 
 ## Done when
@@ -80,9 +111,11 @@ Status, visit date, note, and user-added shops are stored with the account. They
 - A new person can create an account and sign in. A duplicate email is rejected.
 - Signing out and signing back in returns that person's data. A second account does not see the first account's marks, notes, or added shops.
 - A forgotten password can be replaced, and the new password signs in.
-- The list loads with the built-in shops after sign-in.
+- Signed out, the list loads with the built-in shops and no personal data. Signed in, it adds that account's shops, status, and latest visit time.
 - Search and the four filters return the right shops, including an empty state.
 - The user can add a shop, then edit or delete it, and cannot delete a built-in shop. The added shop stays off other accounts.
-- Marking interested, visited, or unmarked updates the list immediately. A visit date can be saved with visited.
-- A note can be saved and edited.
-- After a refresh, or a sign-in on another browser, marks, dates, notes, and user-added shops are still there.
+- Marking interested, visited, or unmarked updates the list immediately. Interested and unmarked clear that account's visits for the shop.
+- From a shop page, a shop note can be saved and edited, and stays unchanged when a visit note changes.
+- The user can add several visits to one shop, each with its own time and note, then edit or delete one without affecting the others. The list shows the latest visit time when a visit exists. Deleting the last visit leaves the shop visited.
+- After a refresh, or a sign-in on another browser, marks, shop notes, visits, and user-added shops are still there.
+- The unit tests for the application logic pass.

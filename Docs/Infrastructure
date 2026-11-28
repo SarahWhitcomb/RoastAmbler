@@ -1,6 +1,6 @@
 # RoastAmbler infrastructure
 
-Decisions for the MVP. The app is a multi-user web app: anyone can browse the built-in coffee shops, and a signed-in account is required to save a status, visit date, note, or personal shop.
+Decisions for the MVP. The app is a multi-user web app: anyone can browse the built-in coffee shops, and a signed-in account is required to save a status, shop note, visit, or personal shop.
 
 ## Language and runtime
 
@@ -14,10 +14,12 @@ Next.js 16 (App Router) with React. The shop list is rendered on the server. Cha
 
 Styling is Tailwind CSS, added by the Next.js app scaffold. No component library in the MVP.
 
-Two views of the list:
+Two views of the list. This is the decided product behavior:
 
-- Signed out: built-in shops only, with no status, date, or note.
-- Signed in: built-in shops plus shops that account added, with that account's status.
+- Signed out: built-in shops only, showing name, address, and place. No status, note, or visits.
+- Signed in: built-in shops plus shops that account added, with that account's status and latest visit time.
+
+A shop page shows one shop. Signed out, it shows the name, address, and place. Signed in, it is where that account edits the shop note and adds, edits, and deletes visits. The list stays a summary.
 
 ## Data
 
@@ -46,15 +48,29 @@ Better Auth owns the account tables (`user`, `session`, `account`, `verification
 | --- | --- |
 | `user_id`, `shop_id` | Primary key. One row per account per shop |
 | `status` | `interested` or `visited` |
-| `visited_on` | Date, only when status is `visited`. Cleared otherwise |
-| `note` | Optional text |
+| `note` | Optional shop note. Independent of visit notes |
 | `updated_at` | Set on every write |
+
+`visit`
+
+| Column | Notes |
+| --- | --- |
+| `id` | Primary key, uuid |
+| `user_id` | Account that made the visit, required |
+| `shop_id` | Shop visited, required |
+| `visited_at` | Timestamp, required |
+| `note` | Optional note for this visit only |
+| `created_at` | Set on insert |
 
 Unmarked means the `shop_mark` row is deleted. A missing row is the default for a new account.
 
-Built-in shops are loaded by a seed script that can be run again without duplicating rows. A shop with `owner_user_id` set is visible only in queries for that account. Deletes and edits of a shop require `owner_user_id` to match the session. Built-in shops have a null owner and cannot be edited or deleted.
+A visit row is the record of one trip. Adding one sets `shop_mark.status` to `visited`, creating the mark row when the shop was unmarked. The status can also be set to `visited` when no visit exists. Setting the mark to `interested` or deleting it also deletes that account's `visit` rows for the shop. Deleting a visit, including the last one, leaves `shop_mark.status` unchanged. Shop-note edits do not write `visit`, and visit edits do not write the shop note.
 
-Every mark query and write includes the session user id. A request cannot pass another account's id and have it honored.
+Visits are listed newest `visited_at` first. The list query reads the latest `visited_at` for the signed-in account, and shows no time when that account has no visits.
+
+Built-in shops are the ten Tacoma shops listed in `Docs/Requirements`, loaded by a seed script that can be run again without duplicating rows. `place` stores the neighborhood. A shop with `owner_user_id` set is visible only in queries for that account. Deletes and edits of a shop require `owner_user_id` to match the session. Built-in shops have a null owner and cannot be edited or deleted.
+
+Every mark and visit query and write includes the session user id. A request cannot pass another account's id and have it honored. A visit can be added only for a built-in shop or a shop owned by that session. Deleting a user-added shop deletes that account's mark and visits for it.
 
 ## Accounts
 
@@ -86,7 +102,7 @@ The Next.js dev server runs on the host with `next dev`, so the debugger and log
 
 ## Tests
 
-Vitest tests the mark rules and the ownership checks against a separate Postgres database named for tests. Browser tests wait until the account and list flows exist.
+Vitest is the unit test runner. Every application logic function has a Vitest test, including status changes, visits, the shop note, search and filtering, validation, and ownership. Rules that read or write rows run against a separate Postgres database named for tests. Browser tests wait until the account and list flows exist.
 
 ## Deferred
 
